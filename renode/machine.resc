@@ -1,0 +1,11 @@
+# Creates the simulated board and loads the firmware. Shared by run.resc and the Robot tests.
+# Set $bin before including to load a different firmware file.
+
+$bin?=$ORIGIN/../build/target/firmware.elf
+
+mach create "stm32f4"
+machine LoadPlatformDescription $ORIGIN/platform.repl
+sysbus LoadELF $bin
+
+# The accelerometer model's fix for Renode 1.16.1's I2C controller lives in the platform itself:
+# see platform.repl and LIS2DW12_Stm32F4Fix.cs.

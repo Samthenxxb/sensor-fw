@@ -1,0 +1,12 @@
+# Plays the generated test signal (tools/gen_signal.py) into the accelerometer's Z axis.
+# Include after machine.resc. When the signal runs out, Z holds 1 g.
+
+$resd?=$ORIGIN/data/signal.resd
+
+# The playback rate follows the sensor's output data rate (ODR), which is 0 until configured, and
+# Renode crashes (DivideByZeroException) if playback starts at 0 Hz. So write CTRL1 = 0x94
+# (1600 Hz, high performance) over I2C first: the same value the firmware writes in Lis2dw12::init().
+sysbus.i2c1.accel DefaultAccelerationZ 1.0
+sysbus.i2c1.accel Write [0x20, 0x94]
+sysbus.i2c1.accel FinishTransmission
+sysbus.i2c1.accel FeedAccelerationSamplesFromRESD $resd

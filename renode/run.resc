@@ -1,0 +1,21 @@
+# Interactive session. Usage (from the project root):  renode renode/run.resc
+# Then type "start" in the monitor, or start debugging from VS Code / GDB.
+# Generate the sensor signal first:  python3 tools/gen_signal.py
+#
+# Opens:  a console window for USART2 (text), TCP port 3456 for the USART3 data link
+#         (tools/uart_decoder.py), and a GDB server on port 3333.
+# The headless checks (tools/*.py --run) use machine.resc + signal.resc only, so they don't
+# clash with these ports while an interactive session is open.
+
+include $ORIGIN/machine.resc
+include $ORIGIN/signal.resc
+
+showAnalyzer sysbus.usart2
+emulation CreateServerSocketTerminal 3456 "datalink" false
+connector Connect sysbus.usart3 datalink
+machine StartGdbServer 3333
+
+macro reset
+"""
+    sysbus LoadELF $bin
+"""

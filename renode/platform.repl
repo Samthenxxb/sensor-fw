@@ -1,0 +1,20 @@
+// STM32F4 Discovery board (STM32F407VG) as modelled by Renode
+using "platforms/boards/stm32f4_discovery-kit.repl"
+
+// Make SysTick count at the core clock the firmware configures (168 MHz),
+// so 1 ms in firmware equals 1 ms of virtual time.
+nvic:
+    systickFrequency: 168000000
+
+// Virtual vibration sensor: LIS2DW12 accelerometer on I2C1 at address 0x19.
+// Its Z axis plays back the test signal (see tools/gen_signal.py and signal.resc).
+// The model is Renode's LIS2DW12 with a small fix for the STM32F4 I2C controller, compiled from
+// LIS2DW12_Stm32F4Fix.cs when the platform loads (see that file for why).
+accel: Sensors.LIS2DW12_Stm32F4Fix @ i2c1 0x19
+    preinit:
+        include $ORIGIN/LIS2DW12_Stm32F4Fix.cs
+
+// TIM2 is the time base for FreeRTOS run-time statistics (per-task CPU time). On the real chip
+// its input clock is 84 MHz (APB1 timer clock); Renode's default is 10 MHz.
+timer2:
+    frequency: 84000000

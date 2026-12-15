@@ -1,0 +1,43 @@
+{
+    "ROS2.distro": "jazzy",
+    "python.autoComplete.extraPaths": [
+        "/home/mintfudge/ros2_ws/build/turtlesim_catch_them_all",
+        "/home/mintfudge/ros2_ws/install/turtlesim_catch_them_all/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/ros_2_tasks_py",
+        "/home/mintfudge/ros2_ws/install/ros_2_tasks_py/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/install/ros_2_tasks_cpp/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/my_py_pkg",
+        "/home/mintfudge/ros2_ws/install/my_py_pkg/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/actions_py",
+        "/home/mintfudge/ros2_ws/install/actions_py/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/install/my_robot_interfaces/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/lifecycle_py",
+        "/home/mintfudge/ros2_ws/install/lifecycle_py/lib/python3.12/site-packages",
+        "/home/mintfudge/turtlebot3_ws/build/turtlebot3_teleop",
+        "/home/mintfudge/turtlebot3_ws/install/turtlebot3_teleop/lib/python3.12/site-packages",
+        "/home/mintfudge/turtlebot3_ws/build/turtlebot3_example",
+        "/home/mintfudge/turtlebot3_ws/install/turtlebot3_example/lib/python3.12/site-packages",
+        "/home/mintfudge/turtlebot3_ws/install/turtlebot3_msgs/lib/python3.12/site-packages",
+        "/opt/ros/jazzy/lib/python3.12/site-packages"
+    ],
+    "python.analysis.extraPaths": [
+        "/home/mintfudge/ros2_ws/build/turtlesim_catch_them_all",
+        "/home/mintfudge/ros2_ws/install/turtlesim_catch_them_all/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/ros_2_tasks_py",
+        "/home/mintfudge/ros2_ws/install/ros_2_tasks_py/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/install/ros_2_tasks_cpp/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/my_py_pkg",
+        "/home/mintfudge/ros2_ws/install/my_py_pkg/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/actions_py",
+        "/home/mintfudge/ros2_ws/install/actions_py/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/install/my_robot_interfaces/lib/python3.12/site-packages",
+        "/home/mintfudge/ros2_ws/build/lifecycle_py",
+        "/home/mintfudge/ros2_ws/install/lifecycle_py/lib/python3.12/site-packages",
+        "/home/mintfudge/turtlebot3_ws/build/turtlebot3_teleop",
+        "/home/mintfudge/turtlebot3_ws/install/turtlebot3_teleop/lib/python3.12/site-packages",
+        "/home/mintfudge/turtlebot3_ws/build/turtlebot3_example",
+        "/home/mintfudge/turtlebot3_ws/install/turtlebot3_example/lib/python3.12/site-packages",
+        "/home/mintfudge/turtlebot3_ws/install/turtlebot3_msgs/lib/python3.12/site-packages",
+        "/opt/ros/jazzy/lib/python3.12/site-packages"
+    ]
+}

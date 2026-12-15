@@ -1,0 +1,4 @@
+numpy
+matplotlib
+construct==2.10.68   # needed by Renode's csv2resd tool
+pyserial             # only for tools/uart_decoder.py --serial (real hardware)

@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build firmware",
+      "type": "shell",
+      "command": "cmake --build --preset target",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run in Renode",
+      "type": "shell",
+      "command": "renode renode/run.resc",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Host unit tests",
+      "type": "shell",
+      "command": "cmake --preset host && cmake --build --preset host && ctest --preset host",
+      "group": "test",
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}

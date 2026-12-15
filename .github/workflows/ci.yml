@@ -1,0 +1,204 @@
+# Continuous integration: every push and pull request is built and tested in simulation.
+#
+#   host-tests   GoogleTest unit tests of drivers, DSP and protocol on the build machine
+#   firmware     cross-compiles the firmware and all 7 bug variants with two compilers
+#                (Ubuntu's GCC 13 and Arm's GCC 15), warnings as errors
+#   simulation   per compiler: boots the firmware in Renode and runs the Robot tests, the filter
+#                accuracy check, a 60 s data-link soak, the bug-detection suite and the GDB-helper
+#                tests
+#   release      on a tag v*, attaches the firmware to a GitHub release
+#
+# Every step calls tools/ci.sh, so `tools/ci.sh` on your machine runs the same checks.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  RENODE_VERSION: "1.16.1"
+  ARM_GCC_VERSION: "15.3.rel1"
+
+jobs:
+  host-tests:
+    name: Host unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+
+      - name: Build and run GoogleTest suite
+        run: tools/ci.sh host
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: host-test-results
+          path: build/test-results/
+
+  firmware:
+    name: Firmware (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc-13-ubuntu, arm-gcc-15]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          pkgs=(ninja-build)
+          if [ "${{ matrix.compiler }}" = "gcc-13-ubuntu" ]; then
+            pkgs+=(gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib)
+          fi
+          sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
+
+      - name: Cache Arm GNU Toolchain
+        if: matrix.compiler == 'arm-gcc-15'
+        id: cache-gcc
+        uses: actions/cache@v5
+        with:
+          path: ~/arm-gnu-toolchain
+          key: arm-gnu-toolchain-${{ env.ARM_GCC_VERSION }}
+
+      - name: Download Arm GNU Toolchain ${{ env.ARM_GCC_VERSION }}
+        if: matrix.compiler == 'arm-gcc-15' && steps.cache-gcc.outputs.cache-hit != 'true'
+        run: |
+          url="https://gitlab.arm.com/api/v4/projects/10698/packages/generic/gnu-toolchain/${ARM_GCC_VERSION}/arm-gnu-toolchain-${ARM_GCC_VERSION}-x86_64-arm-none-eabi.tar.xz"
+          mkdir -p ~/arm-gnu-toolchain
+          curl -fsSL --retry 3 "$url" | tar xJ -C ~/arm-gnu-toolchain --strip-components=1
+
+      - name: Use Arm GNU Toolchain
+        if: matrix.compiler == 'arm-gcc-15'
+        run: echo "$HOME/arm-gnu-toolchain/bin" >> "$GITHUB_PATH"
+
+      - name: Build firmware and bug variants (warnings as errors)
+        run: tools/ci.sh firmware
+
+      - name: Size report
+        run: |
+          {
+            echo "### Firmware size: ${{ matrix.compiler }}"
+            echo '```'
+            arm-none-eabi-gcc --version | head -1
+            arm-none-eabi-size build/target/firmware.elf build/bug-*/firmware.elf
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v6
+        with:
+          name: firmware-${{ matrix.compiler }}
+          if-no-files-found: error
+          path: |
+            build/target/firmware.elf
+            build/target/firmware.bin
+            build/target/firmware.map
+            build/bug-*/firmware.elf
+
+  simulation:
+    name: Simulation tests (${{ matrix.compiler }})
+    needs: firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc-13-ubuntu, arm-gcc-15]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download firmware
+        uses: actions/download-artifact@v7
+        with:
+          name: firmware-${{ matrix.compiler }}
+          path: build
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - name: Install gdb-multiarch
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gdb-multiarch
+
+      - name: Cache Renode
+        id: cache-renode
+        uses: actions/cache@v5
+        with:
+          path: ~/renode
+          key: renode-${{ env.RENODE_VERSION }}-portable-dotnet
+
+      - name: Download Renode ${{ env.RENODE_VERSION }}
+        if: steps.cache-renode.outputs.cache-hit != 'true'
+        run: |
+          url="https://github.com/renode/renode/releases/download/v${RENODE_VERSION}/renode-${RENODE_VERSION}.linux-portable-dotnet.tar.gz"
+          mkdir -p ~/renode
+          curl -fsSL --retry 3 "$url" | tar xz -C ~/renode --strip-components=1
+
+      - name: Set up Renode and Python packages
+        run: |
+          echo "$HOME/renode" >> "$GITHUB_PATH"
+          pip install -r tools/requirements.txt -r ~/renode/tests/requirements.txt
+          ~/renode/renode --version
+
+      - name: Robot tests, filter accuracy, data-link soak
+        run: tools/ci.sh sim
+
+      - name: Planted bugs are detected
+        run: tools/ci.sh bugs
+
+      - name: GDB helpers diagnose the bugs
+        run: tools/ci.sh gdb
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: simulation-results-${{ matrix.compiler }}
+          path: |
+            build/test-results/
+            logs/
+          if-no-files-found: ignore
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [host-tests, simulation]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download firmware (Arm GCC 15)
+        uses: actions/download-artifact@v7
+        with:
+          name: firmware-arm-gcc-15
+          path: build
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/target/firmware.elf "sensor-fw-${GITHUB_REF_NAME}.elf"
+          cp build/target/firmware.bin "sensor-fw-${GITHUB_REF_NAME}.bin"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes \
+            "sensor-fw-${GITHUB_REF_NAME}.elf" "sensor-fw-${GITHUB_REF_NAME}.bin"
