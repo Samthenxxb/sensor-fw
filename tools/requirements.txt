@@ -1,4 +1,5 @@
 numpy
+scipy                # filter design (tools/design_filter.py), used by check_filter.py
 matplotlib
 construct==2.10.68   # needed by Renode's csv2resd tool
 pyserial             # only for tools/uart_decoder.py --serial (real hardware)

@@ -22,3 +22,4 @@ snapshots/
 .vscode/*.db
 .vscode/*.db-*
 .vscode/ipch/
+.vscode/*.lock
